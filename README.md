@@ -1,73 +1,85 @@
-# React + TypeScript + Vite
+# Deframe SDK XO Connect - Proof of Concept
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Este projeto é um **proof of concept** do uso da widget da Deframe (`kek-testing-something-16abc`) para uma aplicação dentro da Corretora Beexo utilizando a **XO Connect**.
 
-Currently, two official plugins are available:
+## ⚠️ Importante
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Esta aplicação é encapsulada via **iframe** e **não deve funcionar fora desse fluxo**. Ela foi projetada especificamente para ser integrada dentro do ambiente da Corretora Beexo.
 
-## React Compiler
+## 📋 Sobre o Projeto
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+Este projeto demonstra a integração da widget Deframe Earn com o sistema de carteiras da Beexo através do XO Connect. O objetivo é permitir que usuários da Beexo interajam com estratégias de yield farming (earn) utilizando uma Safe Wallet criada a partir de sua carteira EOA (Externally Owned Account) da Beexo.
 
-## Expanding the ESLint configuration
+## 🔄 Processo de Funcionamento
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 1. Conexão com XO Connect (Beexo)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- A aplicação se conecta à carteira EOA do usuário através do **XO Connect** fornecido pela Beexo
+- O XO Connect Provider é inicializado com as configurações de RPC para Ethereum e Polygon
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 2. Criação da Safe Wallet
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- A partir da carteira EOA informada via XO Connect, uma **Safe Wallet** é criada automaticamente
+- A Safe Wallet é criada através de uma chamada à API da Deframe (`/safe-wallet`)
+- A EOA da Beexo se torna o proprietário (owner) da Safe Wallet
+
+### 3. Geração e Execução de Transações
+
+- A widget Deframe (`EarnWidget`) gera transações (bytecodes) para interações com estratégias de earn
+- Essas transações são configuradas para serem executadas na Safe Wallet (`bytecodeOutput: "safeWallet"`)
+- As transações geradas pela widget devem ser **assinadas e executadas** a partir da aprovação da EOA da Beexo via Safe Wallet
+- O processo de assinatura e execução é gerenciado através do handler `handleProcessBytecode` que:
+  - Solicita a assinatura da transação via XO Connect
+  - Executa a transação na blockchain
+  - Atualiza o status da transação na widget
+
+## 🛠️ Tecnologias Utilizadas
+
+- **React** + **TypeScript** + **Vite**
+- **kek-testing-something-16abc** (Widget Deframe)
+- **xo-connect** (Integração com carteira Beexo)
+- **ethers.js** (Interação com blockchain)
+- **Tailwind CSS** (Estilização)
+
+## 📦 Instalação
+
+```bash
+yarn install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 🔧 Configuração
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Crie um arquivo `.env` na raiz do projeto com as seguintes variáveis:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```env
+VITE_APP_DEFRAME_API_URL=https://api.deframe.com
+VITE_APP_DEFRAME_API_KEY=sua_api_key_aqui
+VITE_APP_ETHEREUM_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/seu_key
+VITE_APP_POLYGON_RPC_URL=https://polygon-mainnet.g.alchemy.com/v2/seu_key
 ```
+
+## 🚀 Executando o Projeto
+
+```bash
+# Desenvolvimento
+yarn dev
+
+# Build para produção
+yarn build
+
+# Preview do build
+yarn preview
+```
+
+## 📝 TODO
+
+- [ ] Integrar transfers de **in** (depósitos) da EOA para a Safe Wallet nas estratégias de earn
+- [ ] Integrar transfers de **out** (saques) da Safe Wallet para a EOA nas estratégias de earn
+
+## 🔐 Segurança
+
+Este projeto foi desenvolvido para funcionar exclusivamente dentro de um iframe no ambiente da Corretora Beexo. Não utilize este código em ambientes não controlados sem as devidas verificações de segurança.
+
+## 📄 Licença
+
+Este é um projeto de proof of concept desenvolvido para uso interno da Corretora Beexo.
