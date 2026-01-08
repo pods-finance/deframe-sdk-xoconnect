@@ -1,35 +1,73 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { ethers, type Signer } from "ethers";
 
-function App() {
-  const [count, setCount] = useState(0)
+import DeframeWidget from "./components/DeframeWidget";
+import useXoConnect from "./hooks/useXoConnect";
+import useSafeWallet from "./hooks/useSafeWallet";
+import { useMemo } from "react";
 
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
+function DeframeIntegration() {
+  const {
+    address: walletAddress,
+    rawProvider,
+    provider,
+    signer,
+    isConnecting,
+  } = useXoConnect();
+  const { safeWallet, isLoading, isError } = useSafeWallet(walletAddress);
+
+  const renderContent = useMemo(() => {
+    if (isConnecting) {
+      return (
+        <p className="text-gray-500 text-xs leading-relaxed">
+          Conectando a wallet...
         </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+      );
+    }
+
+    if (!walletAddress) {
+      return (
+        <p className="text-gray-500 text-xs leading-relaxed">
+          Erro ao conectar a wallet
+        </p>
+      );
+    }
+
+    if (isLoading) {
+      return (
+        <p className="text-gray-500 text-xs leading-relaxed">
+          Criando safe wallet...
+        </p>
+      );
+    }
+
+    if (isError || !safeWallet) {
+      return (
+        <p className="text-gray-500 text-xs leading-relaxed">
+          Erro ao criar safe wallet
+        </p>
+      );
+    }
+    return (
+      <DeframeWidget
+        rawProvider={rawProvider}
+        provider={provider as ethers.providers.Web3Provider}
+        signer={signer as Signer}
+        safeWalletAddress={safeWallet?.address as `0x${string}`}
+        walletAddress={walletAddress as `0x${string}`}
+      />
+    );
+  }, [
+    isLoading,
+    isError,
+    safeWallet,
+    rawProvider,
+    provider,
+    signer,
+    walletAddress,
+    isConnecting,
+  ]);
+
+  return renderContent;
 }
 
-export default App
+export default DeframeIntegration;
